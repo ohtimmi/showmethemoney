@@ -34,6 +34,7 @@ export default function Home() {
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   // People card
   const [newPerson, setNewPerson] = useState('')
+  const [peopleOpen, setPeopleOpen] = useState(false)
   // Expense form
   const [desc, setDesc] = useState('')
   const [amount, setAmount] = useState('')
@@ -250,6 +251,9 @@ export default function Home() {
 
   const trip = trips.find(t => t.id === tripId)
   const amountValid = amount && !isNaN(amount) && +amount > 0
+  // People card collapses by default to save space; always expand when the trip
+  // has no participants yet so a fresh trip is immediately usable.
+  const showPeopleBody = peopleOpen || participants.length === 0
 
   const splitLabel = (e) => {
     const ids = splitIdsOf(e)
@@ -391,28 +395,39 @@ export default function Home() {
           </div>
         )}
 
-        {/* People card */}
+        {/* People card (collapsible) */}
         <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 mb-6">
-          <div className="text-xs font-medium text-zinc-500 uppercase tracking-wide mb-3">People</div>
-          {roster.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {roster.map(p => participants.some(x => x.id === p.id)
-                ? <button key={p.id} onClick={() => toggleParticipant(p)} className={CHIP_ON}>✓ {p.name}</button>
-                : <button key={p.id} onClick={() => toggleParticipant(p)} className={CHIP_OFF}>{p.name}</button>
+          <button onClick={() => setPeopleOpen(o => !o)}
+            className="w-full flex items-center justify-between text-left group">
+            <span className="text-xs font-medium text-zinc-500 uppercase tracking-wide group-hover:text-zinc-400 transition-colors">People</span>
+            <span className="flex items-center gap-2 text-xs text-zinc-500">
+              {!showPeopleBody && <span>{participants.length} on this trip</span>}
+              <span className="text-zinc-600">{showPeopleBody ? '▾' : '▸'}</span>
+            </span>
+          </button>
+          {showPeopleBody && (
+            <div className="mt-3">
+              {roster.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {roster.map(p => participants.some(x => x.id === p.id)
+                    ? <button key={p.id} onClick={() => toggleParticipant(p)} className={CHIP_ON}>✓ {p.name}</button>
+                    : <button key={p.id} onClick={() => toggleParticipant(p)} className={CHIP_OFF}>{p.name}</button>
+                  )}
+                </div>
               )}
+              <p className="text-xs text-zinc-500 mt-2">Tap a name to add or remove them from this trip</p>
+              <div className="flex gap-2 mt-3">
+                <input value={newPerson} onChange={e => setNewPerson(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter') addPerson() }}
+                  placeholder="Add person…"
+                  className={`flex-1 ${INPUT}`} />
+                <button onClick={addPerson} disabled={!newPerson.trim()}
+                  className="h-9 px-4 text-sm font-medium border border-zinc-700 rounded-lg text-zinc-300 hover:bg-zinc-800 disabled:opacity-50 transition-colors shrink-0">
+                  Add
+                </button>
+              </div>
             </div>
           )}
-          <p className="text-xs text-zinc-500 mt-2">Tap a name to add or remove them from this trip</p>
-          <div className="flex gap-2 mt-3">
-            <input value={newPerson} onChange={e => setNewPerson(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') addPerson() }}
-              placeholder="Add person…"
-              className={`flex-1 ${INPUT}`} />
-            <button onClick={addPerson} disabled={!newPerson.trim()}
-              className="h-9 px-4 text-sm font-medium border border-zinc-700 rounded-lg text-zinc-300 hover:bg-zinc-800 disabled:opacity-50 transition-colors shrink-0">
-              Add
-            </button>
-          </div>
         </div>
 
         {/* Add expense */}
